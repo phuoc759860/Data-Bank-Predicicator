@@ -34,8 +34,13 @@ def apply_common_filters(
 
 def render_sidebar_filters(df: pd.DataFrame, key_prefix: str) -> pd.DataFrame:
     """Render the common customer filters and return the filtered frame."""
-    st.sidebar.markdown("### Customer filters")
-    st.sidebar.caption("Filters apply to the charts and observed statistics on this page.")
+    st.sidebar.html(
+        '<div class="sidebar-section-label">Customer filters</div>'
+    )
+    st.sidebar.caption(
+        "Empty selections mean all values. Filters update the charts and observed "
+        "statistics on this page."
+    )
 
     job_options = sorted(df["job"].dropna().astype(str).unique().tolist())
     education_options = sorted(df["education"].dropna().astype(str).unique().tolist())
@@ -90,7 +95,9 @@ def render_sidebar_filters(df: pd.DataFrame, key_prefix: str) -> pd.DataFrame:
         age_range=age_range,
     )
     st.sidebar.markdown("---")
-    st.sidebar.caption(
-        f"Showing **{len(filtered):,}** of **{len(df):,}** customers."
+    st.sidebar.html(
+        f'<div class="sidebar-note"><strong>{len(filtered):,}</strong> of '
+        f'<strong>{len(df):,}</strong> customers in view.<br>'
+        "Observed rates are descriptive, not causal.</div>"
     )
     return filtered

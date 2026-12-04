@@ -15,6 +15,7 @@ from app.components.charts import subscription_rate_bar
 from app.components.filters import render_sidebar_filters
 from app.components.theme import (
     apply_theme,
+    chart_panel,
     configure_page,
     insight_card,
     kpi_row,
@@ -52,6 +53,10 @@ page_header(
     "Compare observed subscription rates across customer profiles and campaign "
     "history. These are descriptive associations in historical data, not proof "
     "that changing a customer attribute or channel would cause a subscription.",
+    meta=[
+        f"{len(filtered):,} of {len(data):,} customers",
+        f"Minimum group n={min_group}",
+    ],
 )
 
 if filtered.empty:
@@ -67,7 +72,11 @@ marital_summary = subscription_rate_by(filtered, "marital", min_customers=min_gr
 poutcome_summary = subscription_rate_by(filtered, "poutcome", min_customers=min_group)
 
 top_job = job_summary.iloc[0] if not job_summary.empty else None
-top_age = age_summary.sort_values("subscription_rate_pct", ascending=False).iloc[0] if not age_summary.empty else None
+top_age = (
+    age_summary.sort_values("subscription_rate_pct", ascending=False).iloc[0]
+    if not age_summary.empty
+    else None
+)
 
 kpi_row(
     [
@@ -75,21 +84,37 @@ kpi_row(
             "label": "Customers in view",
             "value": int_text(summary["total"]),
             "note": "After sidebar filters",
+            "icon": "users",
+            "tone": "blue",
         },
         {
             "label": "Observed subscription rate",
             "value": pct_text(summary["subscription_rate"], 2),
             "note": "Descriptive historical rate",
+            "icon": "percent",
+            "tone": "teal",
         },
         {
             "label": "Highest job rate",
             "value": f"{top_job['subscription_rate_pct']:.1f}%" if top_job is not None else "—",
-            "note": f"{top_job['job']} (n={int(top_job['n_customers']):,})" if top_job is not None else "No group passes the size filter",
+            "note": (
+                f"{top_job['job']} (n={int(top_job['n_customers']):,})"
+                if top_job is not None
+                else "No group passes the size filter"
+            ),
+            "icon": "search",
+            "tone": "amber",
         },
         {
             "label": "Highest age-band rate",
             "value": f"{top_age['subscription_rate_pct']:.1f}%" if top_age is not None else "—",
-            "note": f"{top_age['age_group']} (n={int(top_age['n_customers']):,})" if top_age is not None else "No group passes the size filter",
+            "note": (
+                f"{top_age['age_group']} (n={int(top_age['n_customers']):,})"
+                if top_age is not None
+                else "No group passes the size filter"
+            ),
+            "icon": "target",
+            "tone": "violet",
         },
     ]
 )
@@ -102,97 +127,108 @@ with profile_tab:
     section_header(
         "Who subscribes?",
         "Each bar is an observed rate within a group. Hover for sample size and "
-        "subscriber count.",
+        "subscriber count. The dotted line is the overall filtered rate.",
+        kicker="Profile comparison",
     )
     left, right = st.columns(2)
     with left:
-        render_plot(
-            subscription_rate_bar(
-                filtered,
-                "job",
-                "Subscription rate by job",
-                min_customers=min_group,
+        with chart_panel("Subscription rate by job"):
+            render_plot(
+                subscription_rate_bar(
+                    filtered,
+                    "job",
+                    title=None,
+                    min_customers=min_group,
+                )
             )
-        )
     with right:
-        render_plot(
-            subscription_rate_bar(
-                filtered,
-                "age_group",
-                "Subscription rate by age group",
-                min_customers=min_group,
+        with chart_panel("Subscription rate by age group"):
+            render_plot(
+                subscription_rate_bar(
+                    filtered,
+                    "age_group",
+                    title=None,
+                    min_customers=min_group,
+                )
             )
-        )
     left, right = st.columns(2)
     with left:
-        render_plot(
-            subscription_rate_bar(
-                filtered,
-                "education",
-                "Subscription rate by education",
-                min_customers=min_group,
+        with chart_panel("Subscription rate by education"):
+            render_plot(
+                subscription_rate_bar(
+                    filtered,
+                    "education",
+                    title=None,
+                    min_customers=min_group,
+                )
             )
-        )
     with right:
-        render_plot(
-            subscription_rate_bar(
-                filtered,
-                "marital",
-                "Subscription rate by marital status",
-                min_customers=min_group,
+        with chart_panel("Subscription rate by marital status"):
+            render_plot(
+                subscription_rate_bar(
+                    filtered,
+                    "marital",
+                    title=None,
+                    min_customers=min_group,
+                )
             )
-        )
 
 with campaign_tab:
     section_header(
         "Campaign history and contact context",
         "Previous outcomes and contact context are correlated with subscription, "
         "but they are not randomised treatments.",
+        kicker="Campaign comparison",
     )
     left, right = st.columns(2)
     with left:
-        render_plot(
-            subscription_rate_bar(
-                filtered,
-                "poutcome",
-                "Subscription rate by previous campaign outcome",
-                min_customers=min_group,
+        with chart_panel("Subscription rate by previous campaign outcome"):
+            render_plot(
+                subscription_rate_bar(
+                    filtered,
+                    "poutcome",
+                    title=None,
+                    min_customers=min_group,
+                )
             )
-        )
     with right:
-        render_plot(
-            subscription_rate_bar(
-                filtered,
-                "contact",
-                "Subscription rate by contact channel",
-                min_customers=min_group,
+        with chart_panel("Subscription rate by contact channel"):
+            render_plot(
+                subscription_rate_bar(
+                    filtered,
+                    "contact",
+                    title=None,
+                    min_customers=min_group,
+                )
             )
-        )
     left, right = st.columns(2)
     with left:
-        render_plot(
-            subscription_rate_bar(
-                filtered,
-                "month",
-                "Subscription rate by contact month",
-                min_customers=min_group,
+        with chart_panel("Subscription rate by contact month"):
+            render_plot(
+                subscription_rate_bar(
+                    filtered,
+                    "month",
+                    title=None,
+                    min_customers=min_group,
+                )
             )
-        )
     with right:
-        render_plot(
-            subscription_rate_bar(
-                filtered,
-                "campaign_group",
-                "Subscription rate by current-campaign contact frequency",
-                min_customers=min_group,
-                sort_by_rate=False,
+        with chart_panel("Subscription rate by current-campaign contact frequency"):
+            render_plot(
+                subscription_rate_bar(
+                    filtered,
+                    "campaign_group",
+                    title=None,
+                    min_customers=min_group,
+                    sort_by_rate=False,
+                )
             )
-        )
 
 with evidence_tab:
     section_header(
         "What the evidence supports",
         "Use these patterns to ask better questions and design tests.",
+        kicker="Interpretation",
     )
     if top_job is not None:
         insight_card(
@@ -203,6 +239,7 @@ with evidence_tab:
             f"filtered rate of {summary['subscription_rate']:.2f}%. Job is "
             "associated with age, education, balance, and campaign history, so this "
             "is not a standalone lever.",
+            icon="search",
         )
     if not poutcome_summary.empty:
         best_poutcome = poutcome_summary.iloc[0]
@@ -230,7 +267,11 @@ with evidence_tab:
         "campaigns before making causal claims."
     )
 
-    st.markdown("#### Group summaries")
+    section_header(
+        "Group summaries",
+        "Choose a dimension to inspect exact counts and observed rates.",
+        kicker="Data table",
+    )
     selected_summary = st.selectbox(
         "Choose a dimension",
         [
@@ -258,6 +299,22 @@ with evidence_tab:
         ),
         hide_index=True,
         width="stretch",
+        column_config={
+            "Customers": st.column_config.NumberColumn(format="%d"),
+            "Subscribers": st.column_config.NumberColumn(format="%d"),
+            "Observed subscription rate (%)": st.column_config.NumberColumn(
+                format="%.2f"
+            ),
+        },
+    )
+
+    insight_card(
+        "Suggested next step",
+        "Use the highest descriptive groups to form a controlled campaign test with "
+        "a pre-registered success metric. Keep the holdout group and measure "
+        "incremental subscriptions rather than comparing raw historical rates.",
+        icon="target",
+        tone="info",
     )
 
 render_footer()

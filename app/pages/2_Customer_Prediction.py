@@ -42,92 +42,126 @@ except (RuntimeError, FileNotFoundError, ValueError) as exc:
 page_header(
     "Decision support",
     "Score an individual customer",
-    "Enter pre-call customer and campaign information. The app applies the "
-    "saved Phase 2 preprocessing pipeline and the selected Phase 4 model. "
-    "Call duration is intentionally excluded because it is only known after "
-    "the call.",
+    "Enter pre-call customer and campaign information. The app applies the saved "
+    "Phase 2 preprocessing pipeline and the selected Phase 4 model. Call duration "
+    "is intentionally excluded because it is only known after the call.",
+    meta=[
+        f"{artifact['model_name']} · threshold {float(artifact['threshold']):.2f}",
+        "Pre-call fields only · duration excluded",
+    ],
 )
 
-with st.form("customer_prediction_form", clear_on_submit=False):
-    section_header("Client profile")
-    left, right = st.columns(2)
-    with left:
-        age = st.number_input(
-            "Age",
-            min_value=18,
-            max_value=120,
-            value=40,
-            step=1,
-            help="Client age in years.",
-        )
-        job = st.selectbox("Job", categories["job"], index=categories["job"].index("management"))
-        marital = st.selectbox("Marital status", categories["marital"], index=categories["marital"].index("married"))
-        education = st.selectbox(
-            "Education",
-            categories["education"],
-            index=categories["education"].index("secondary"),
-        )
-        default = st.selectbox("Credit in default?", ["no", "yes"])
-        balance = st.number_input(
-            "Average yearly balance (EUR)",
-            min_value=int(ranges["balance"][0]) - 1000,
-            max_value=int(ranges["balance"][1]) + 1000,
-            value=1500,
-            step=100,
-            help="Average yearly account balance in euros.",
-        )
-    with right:
-        housing = st.selectbox("Housing loan?", ["no", "yes"])
-        loan = st.selectbox("Personal loan?", ["no", "yes"])
-        contact = st.selectbox("Contact channel", categories["contact"])
-        month = st.selectbox("Last contact month", categories["month"])
-        day = st.number_input(
-            "Last contact day of month",
-            min_value=1,
-            max_value=31,
-            value=15,
-            step=1,
-        )
-        campaign = st.number_input(
-            "Contacts in current campaign",
-            min_value=1,
-            max_value=63,
-            value=1,
-            step=1,
-            help="Number of contacts performed during this campaign, including the last contact.",
-        )
+form_column, result_column = st.columns([1.55, 1], gap="large")
 
-    section_header("Campaign history")
-    left, right = st.columns(2)
-    with left:
-        previous = st.number_input(
-            "Contacts before this campaign",
-            min_value=0,
-            max_value=275,
-            value=0,
-            step=1,
-            help="Number of contacts performed before this campaign for this client.",
-        )
-        pdays = st.number_input(
-            "Days since previous contact (-1 = never)",
-            min_value=-1,
-            max_value=871,
-            value=-1,
-            step=1,
-            help="Use -1 when the client was never contacted in a previous campaign.",
-        )
-    with right:
-        poutcome = st.selectbox(
-            "Previous campaign outcome",
-            categories["poutcome"],
-            index=categories["poutcome"].index("unknown"),
-        )
-        st.caption(
-            "The model receives engineered versions of previous campaign history. "
-            "The raw pdays sentinel -1 is converted to a 'no previous contact' flag."
-        )
+with form_column:
+    with st.form("customer_prediction_form", clear_on_submit=False):
+        with st.container(border=True):
+            section_header(
+                "Client profile",
+                "Stable customer characteristics available before campaign contact.",
+                kicker="01",
+            )
+            left, right = st.columns(2)
+            with left:
+                age = st.number_input(
+                    "Age",
+                    min_value=18,
+                    max_value=120,
+                    value=40,
+                    step=1,
+                    help="Client age in years.",
+                )
+                job = st.selectbox(
+                    "Job",
+                    categories["job"],
+                    index=categories["job"].index("management"),
+                )
+                marital = st.selectbox(
+                    "Marital status",
+                    categories["marital"],
+                    index=categories["marital"].index("married"),
+                )
+            with right:
+                education = st.selectbox(
+                    "Education",
+                    categories["education"],
+                    index=categories["education"].index("secondary"),
+                )
+                default = st.selectbox("Credit in default?", ["no", "yes"])
+                balance = st.number_input(
+                    "Average yearly balance (EUR)",
+                    min_value=int(ranges["balance"][0]) - 1000,
+                    max_value=int(ranges["balance"][1]) + 1000,
+                    value=1500,
+                    step=100,
+                    help="Average yearly account balance in euros.",
+                )
 
-    submitted = st.form_submit_button("Estimate subscription probability")
+        with st.container(border=True):
+            section_header(
+                "Contact context",
+                "Details from the current campaign and the selected contact window.",
+                kicker="02",
+            )
+            left, right = st.columns(2)
+            with left:
+                housing = st.selectbox("Housing loan?", ["no", "yes"])
+                loan = st.selectbox("Personal loan?", ["no", "yes"])
+                contact = st.selectbox("Contact channel", categories["contact"])
+            with right:
+                month = st.selectbox("Last contact month", categories["month"])
+                day = st.number_input(
+                    "Last contact day of month",
+                    min_value=1,
+                    max_value=31,
+                    value=15,
+                    step=1,
+                )
+                campaign = st.number_input(
+                    "Contacts in current campaign",
+                    min_value=1,
+                    max_value=63,
+                    value=1,
+                    step=1,
+                    help="Contacts performed during this campaign, including the last contact.",
+                )
+
+        with st.container(border=True):
+            section_header(
+                "Previous engagement",
+                "Campaign history is transformed into recency and prior-success signals.",
+                kicker="03",
+            )
+            left, right = st.columns(2)
+            with left:
+                previous = st.number_input(
+                    "Contacts before this campaign",
+                    min_value=0,
+                    max_value=275,
+                    value=0,
+                    step=1,
+                    help="Contacts performed before this campaign for this client.",
+                )
+                pdays = st.number_input(
+                    "Days since previous contact (-1 = never)",
+                    min_value=-1,
+                    max_value=871,
+                    value=-1,
+                    step=1,
+                    help="Use -1 when the client was never contacted in a previous campaign.",
+                )
+            with right:
+                poutcome = st.selectbox(
+                    "Previous campaign outcome",
+                    categories["poutcome"],
+                    index=categories["poutcome"].index("unknown"),
+                )
+                st.caption(
+                    "The raw pdays sentinel -1 becomes a 'no previous contact' flag. "
+                    "No post-call field is used."
+                )
+
+        submitted = st.form_submit_button("Estimate subscription probability")
 
 if submitted:
     record = {
@@ -155,13 +189,32 @@ if submitted:
         st.error(str(exc))
 
 result = st.session_state.get("customer_prediction")
-if result:
-    section_header("Model estimate")
-    left, right = st.columns([1, 1.4])
-    with left:
+with result_column:
+    if not result:
+        insight_card(
+            "Ready to score",
+            "Complete the pre-call profile and submit the form. The result will "
+            "show an estimated probability, the Phase 4 threshold, and a plain-language "
+            "decision cue.",
+            icon="target",
+        )
+        section_header("What happens next", "No prediction is produced until you submit.")
+        st.markdown(
+            "1. Raw fields are validated.\n"
+            "2. Phase 2 feature engineering is applied.\n"
+            "3. The saved preprocessing pipeline creates 59 model columns.\n"
+            "4. The saved Random Forest returns a probability.\n"
+            "5. Threshold `0.20` converts the probability into a Yes/No cue."
+        )
+    else:
+        section_header(
+            "Model estimate",
+            "The probability is a ranking signal, not a certainty.",
+            kicker="Result",
+        )
         st.metric("Predicted probability", probability_text(result["probability"]))
         st.metric("Decision threshold", f"{result['threshold']:.2f}")
-    with right:
+
         if result["prediction"] == "Yes":
             st.success("### Likely to subscribe")
             st.write(
@@ -177,10 +230,15 @@ if result:
                 "ranking signal, not a certainty."
             )
 
-    st.progress(
-        min(1.0, max(0.0, float(result["probability"]))),
-        text=f"Estimated probability: {probability_text(result['probability'])}",
-    )
+        st.progress(
+            min(1.0, max(0.0, float(result["probability"]))),
+            text=f"Estimated probability: {probability_text(result['probability'])}",
+        )
+        st.caption(
+            f"Model used: {artifact['model_name']} | Selected Phase 4 threshold: "
+            f"{float(artifact['threshold']):.2f} | Duration excluded."
+        )
+
     insight_card(
         "Important interpretation",
         "The probability is a model estimate based on historical patterns, not a "
@@ -189,9 +247,14 @@ if result:
         "service or make automated decisions without human review.",
         tone="warning",
     )
-    st.caption(
-        f"Model used: {artifact['model_name']} | Selected Phase 4 threshold: "
-        f"{float(artifact['threshold']):.2f} | Duration excluded."
+
+with st.expander("How the estimate is produced"):
+    st.markdown(
+        "The app validates the 15 pre-call fields, reproduces the Phase 2 feature "
+        "engineering, and sends the engineered record through the saved "
+        "preprocessing pipeline. The resulting 59-column matrix is scored by the "
+        "selected Random Forest. The Phase 4 threshold is then applied. "
+        "`duration` is absent from every step of this path."
     )
 
 render_footer()

@@ -21,6 +21,7 @@ from app.components.charts import (
 from app.components.filters import render_sidebar_filters
 from app.components.theme import (
     apply_theme,
+    chart_panel,
     configure_page,
     insight_card,
     kpi_row,
@@ -50,6 +51,10 @@ page_header(
     "Explore the actual customer base, the observed subscription outcome, and "
     "campaign performance by customer and contact dimensions. Use the sidebar "
     "filters to focus the view.",
+    meta=[
+        f"{len(filtered):,} of {len(data):,} customers",
+        "Observed outcomes",
+    ],
 )
 
 if filtered.empty:
@@ -62,79 +67,102 @@ summary = overall_summary(filtered)
 kpi_row(
     [
         {
-            "label": "Filtered customers",
+            "label": "Customers in view",
             "value": int_text(summary["total"]),
             "note": "Rows matching the current sidebar filters",
+            "icon": "users",
+            "tone": "blue",
         },
         {
             "label": "Observed subscribers",
             "value": int_text(summary["subscribers"]),
             "note": "Customers with y = yes",
+            "icon": "check-circle",
+            "tone": "teal",
         },
         {
             "label": "Non-subscribers",
             "value": int_text(summary["non_subscribers"]),
             "note": "Customers with y = no",
+            "icon": "users",
+            "tone": "slate",
         },
         {
             "label": "Subscription rate",
             "value": pct_text(summary["subscription_rate"], 2),
             "note": "Observed rate in the filtered view",
+            "icon": "percent",
+            "tone": "amber",
         },
     ]
 )
 
 section_header(
-    "Customer profile",
-    "The subscription outcome is shown as an observed distribution, not as a causal effect.",
+    "Audience composition",
+    "The outcome is an observed historical distribution, not a causal effect.",
+    kicker="Customer base",
 )
 left, right = st.columns([1, 1.35])
 with left:
-    render_plot(subscription_donut(filtered))
+    with chart_panel("Subscription distribution"):
+        render_plot(subscription_donut(filtered, title=None))
 with right:
-    render_plot(age_distribution(filtered))
+    with chart_panel("Customer age distribution"):
+        render_plot(age_distribution(filtered, title=None))
 
 left, right = st.columns(2)
 with left:
-    render_plot(count_bar(filtered, "job", "Customer distribution by job"))
+    with chart_panel("Customer distribution by job"):
+        render_plot(count_bar(filtered, "job", title=None))
 with right:
-    render_plot(count_bar(filtered, "education", "Customer distribution by education"))
+    with chart_panel("Customer distribution by education"):
+        render_plot(count_bar(filtered, "education", title=None))
 
 section_header(
     "Campaign performance",
-    "Rates are observed shares within each group. Group sizes are shown in the labels.",
+    "Rates are observed shares within each group. Hover a bar for its sample size, "
+    "and the dotted reference line marks the overall filtered rate.",
+    kicker="Outcome drivers",
 )
 left, right = st.columns(2)
 with left:
-    render_plot(
-        subscription_rate_bar(
-            filtered,
-            "contact",
-            "Subscription rate by contact channel",
+    with chart_panel("Subscription rate by contact channel"):
+        render_plot(
+            subscription_rate_bar(
+                filtered,
+                "contact",
+                title=None,
+            )
         )
-    )
 with right:
-    render_plot(
-        subscription_rate_bar(
-            filtered,
-            "poutcome",
-            "Subscription rate by previous campaign outcome",
+    with chart_panel("Subscription rate by previous campaign outcome"):
+        render_plot(
+            subscription_rate_bar(
+                filtered,
+                "poutcome",
+                title=None,
+            )
         )
-    )
 
 left, right = st.columns(2)
 with left:
-    render_plot(
-        subscription_rate_bar(
-            filtered,
-            "month",
-            "Subscription rate by contact month",
+    with chart_panel("Subscription rate by contact month"):
+        render_plot(
+            subscription_rate_bar(
+                filtered,
+                "month",
+                title=None,
+            )
         )
-    )
 with right:
-    render_plot(rate_by_campaign_group(filtered))
+    with chart_panel("Subscription rate by current-campaign contact frequency"):
+        render_plot(rate_by_campaign_group(filtered, title=None))
 
-section_header("Signals to investigate")
+section_header(
+    "Signals to investigate",
+    "These are descriptive comparisons to guide campaign tests, not causal claims.",
+    kicker="Interpretation",
+)
 job_summary = subscription_rate_by(filtered, "job", min_customers=100)
 contact_summary = subscription_rate_by(filtered, "contact", min_customers=100)
 if not job_summary.empty:
@@ -146,6 +174,8 @@ if not job_summary.empty:
         f"{int(top_job['n_customers']):,} filtered customers. "
         "This is a descriptive comparison; job is correlated with many other "
         "customer and campaign factors.",
+        icon="search",
+        tone="info",
     )
 if not contact_summary.empty:
     top_contact = contact_summary.iloc[0]
